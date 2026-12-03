@@ -11,7 +11,7 @@ The application separates high-frequency simulation data from React UI state.
 - **Hot path at 60Hz.** `AirspaceController` runs the `requestAnimationFrame` loop and mutates two flat `Float32Array` buffers in place. `positions` stores longitude, latitude, and altitude with a stride of 3. `kinematics` stores velocity in meters per second and heading in degrees with a stride of 2. Each frame allocates zero JavaScript objects.
 - **Zero React re-renders during animation.** `DeckOverlayBridge` subscribes to `AirspaceController` inside `useEffect` and passes zero-copy `subarray` views to `MapboxOverlay.setProps`. `IconLayer` draws directional icons from `public/flight.svg` flat in 3D map space in one WebGL draw call.
 - **Cold path at 4Hz.** Callsigns and ICAO24 identifiers live in a parallel `AircraftMeta` array indexed by buffer slot. `useUiStore` receives throttled telemetry updates every 250ms so React components do not re-render at 60fps.
-- **Boundary validation.** `openskyParser.ts` validates raw OpenSky Network JSON once with Zod and converts coordinates and identifiers into branded TypeScript types such as `Longitude`, `Latitude`, and `Icao24`.
+- **Boundary validation.** `parser.ts` validates raw OpenSky Network JSON once with Zod and converts coordinates and identifiers into branded TypeScript types such as `Longitude`, `Latitude`, and `Icao24`.
 
 ## Interactive camera and selection
 
@@ -77,7 +77,7 @@ src/
   DeckOverlayBridge/
  data/
   loadSnapshot.ts
-  openskyParser.ts
+  parser.ts
  domain/
   types.ts
  engine/
