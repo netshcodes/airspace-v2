@@ -4,6 +4,12 @@ Airspace renders live airborne aircraft in 3D at 60fps with MapLibre GL JS and d
 
 Read the architecture breakdown and debugging notes in the case study, [What I learned moving a flight tracker from Leaflet to deck.gl](https://www.netsh.codes/thoughts/what_i_learned_moving_a_flight_tracker_from_leaflet_to_deckgl).
 
+## Demo
+
+Inspiration for final version:
+
+![Demo](public/demo.gif)
+
 ## Architecture
 
 The application separates high-frequency simulation data from React UI state.
