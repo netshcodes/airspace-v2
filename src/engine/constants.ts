@@ -7,3 +7,6 @@ export const MAX_MERCATOR_LAT = 85;
 
 export const POSITION_STRIDE = 3; // [lon, lat, altitudeMeters]
 export const KINEMATICS_STRIDE = 2; // [velocityMps, headingDeg]
+
+export const FOLLOW_MIN_ZOOM = 9.5;
+export const FOLLOW_FLY_DURATION_MS = 750;

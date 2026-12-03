@@ -36,3 +36,14 @@ export const AIRCRAFT_ICON_MAPPING = {
         mask: true,
     },
 };
+
+export const METERS_PER_DEGREE_LAT = 111_320;
+export const MAX_FOLLOW_PITCH_DEG = 85;
+
+export const SELECTED_RING_LAYER_ID = 'selected-aircraft-ring';
+export const SELECTED_RING_COLOR: [number, number, number, number] = [
+    250, 204, 21, 240,
+];
+export const SELECTED_RING_RADIUS_METERS = 6500;
+export const SELECTED_RING_MIN_PX = 16;
+export const SELECTED_RING_MAX_PX = 34;

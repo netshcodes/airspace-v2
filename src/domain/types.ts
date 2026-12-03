@@ -90,10 +90,20 @@ export type FeedState =
       }
     | { readonly kind: 'error'; readonly message: string };
 
+export interface SelectedAircraftTelemetry {
+    readonly longitude: number;
+    readonly latitude: number;
+    readonly altitudeMeters: number;
+    readonly velocityMps: number;
+    readonly headingDeg: number;
+}
+
 export type SelectionState =
     | { readonly kind: 'none' }
     | {
           readonly kind: 'selected';
-          readonly id: Icao24;
           readonly index: number;
+          readonly meta: AircraftMeta;
+          readonly isFollowing: boolean;
+          readonly telemetry: SelectedAircraftTelemetry;
       };

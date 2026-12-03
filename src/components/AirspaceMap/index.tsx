@@ -13,6 +13,7 @@ import {
     MAX_PITCH,
     SNAPSHOT_URL,
 } from './constants';
+import { AircraftDetailsPanel } from '../AirCraftDetailsPanel';
 
 export function AirspaceMap() {
     // Lazy initializer runs once on mount; stable reference safe to pass during render
@@ -61,6 +62,7 @@ export function AirspaceMap() {
             >
                 <DeckOverlayBridge controller={controller} />
                 <NavigationControl position="top-right" />
+                <AircraftDetailsPanel />
             </MapLibreMap>
         </div>
     );
