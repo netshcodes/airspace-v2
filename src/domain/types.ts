@@ -1,6 +1,7 @@
-// --- Branded Primitives ---
-// Prevents accidentally swapping Longitude/Latitude or mixing units (m/s vs knots).
-// Brands are ONLY granted by the verifying type guards below—never via `as`.
+/**
+ * Prevents accidentally swapping Longitude/Latitude or mixing units (m/s vs knots).
+ * Brands are ONLY granted by the verifying type guards below—never via `as`.
+ */
 
 export type Icao24 = string & { readonly __brand: 'Icao24' };
 export type Longitude = number & { readonly __brand: 'Longitude' };
@@ -55,8 +56,6 @@ export function isDegrees(value: unknown): value is Degrees {
     );
 }
 
-// --- Domain Records ---
-
 /** Cold-path metadata: immutable for the lifetime of a snapshot. */
 export interface AircraftMeta {
     readonly id: Icao24;
@@ -73,7 +72,6 @@ export interface AircraftRecord {
     readonly heading: Degrees;
 }
 
-// --- Discriminated State Unions ---
 // Impossible states (e.g., `isLoading: true` + `error: "..."`) cannot be represented.
 
 export type EngineMode = { readonly kind: 'js' } | { readonly kind: 'wasm' };
