@@ -1,5 +1,5 @@
-function App() {
-    return <div>Hello, World!</div>;
-}
+import { AirspaceMap } from './components/AirspaceMap';
 
-export default App;
+export default function App() {
+    return <AirspaceMap />;
+}
