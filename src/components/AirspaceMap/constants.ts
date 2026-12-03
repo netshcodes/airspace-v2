@@ -14,10 +14,25 @@ export const INITIAL_VIEW_STATE = {
 export const MAX_PITCH = 85;
 export const TELEMETRY_INTERVAL_MS = 250; // Update React HUD at ~4Hz, not 60Hz
 
-export const AIRCRAFT_LAYER_ID = 'aircraft-scatterplot';
+export const AIRCRAFT_LAYER_ID = 'aircraft-icons';
+export const AIRCRAFT_ICON_NAME = 'aircraft';
 export const AIRCRAFT_FILL_COLOR: [number, number, number, number] = [
-    56, 189, 248, 220,
+    56, 189, 248, 235,
 ];
-export const AIRCRAFT_RADIUS_METERS = 2500;
-export const AIRCRAFT_RADIUS_MIN_PX = 2.5;
-export const AIRCRAFT_RADIUS_MAX_PX = 8;
+export const AIRCRAFT_ICON_SIZE_METERS = 9000;
+export const AIRCRAFT_ICON_MIN_PX = 10;
+export const AIRCRAFT_ICON_MAX_PX = 26;
+
+export const AIRCRAFT_ICON_ATLAS_URL = '/flight.svg';
+
+export const AIRCRAFT_ICON_MAPPING = {
+    [AIRCRAFT_ICON_NAME]: {
+        x: 0,
+        y: 0,
+        width: 64,
+        height: 64,
+        anchorX: 32,
+        anchorY: 32,
+        mask: true,
+    },
+};

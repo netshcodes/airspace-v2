@@ -24,7 +24,6 @@ export function DeckOverlayBridge({ controller }: DeckOverlayBridgeProps) {
             overlay.setProps({
                 layers: buildAirspaceLayers({
                     buffers: frame.buffers,
-                    generation: frame.generation,
                 }),
             });
 
