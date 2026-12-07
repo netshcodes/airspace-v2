@@ -1,10 +1,11 @@
 import { parseOpenSkyPayload, type OpenSkyParseResult } from './parser';
 
 export async function loadSnapshotFromUrl(
-    url: string
+    url: string,
+    signal?: AbortSignal,
 ): Promise<OpenSkyParseResult> {
     try {
-        const response = await fetch(url);
+        const response = await fetch(url, signal ? { signal } : undefined);
         if (!response.ok) {
             return {
                 kind: 'error',

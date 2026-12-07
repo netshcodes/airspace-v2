@@ -78,7 +78,10 @@ export type EngineMode = { readonly kind: 'js' } | { readonly kind: 'wasm' };
 
 export type DataSource =
     | { readonly kind: 'snapshot'; readonly url: string }
+    | { readonly kind: 'live'; readonly upstream: string }
     | { readonly kind: 'stress-test'; readonly count: number };
+
+export type FeedOrigin = 'live' | 'snapshot';
 
 export type FeedState =
     | { readonly kind: 'idle' }
@@ -87,6 +90,8 @@ export type FeedState =
           readonly kind: 'ready';
           readonly aircraftCount: number;
           readonly updatedAtMs: number;
+          readonly origin: FeedOrigin;
+          readonly notice: string | null;
       }
     | { readonly kind: 'error'; readonly message: string };
 
