@@ -7,7 +7,6 @@ import type {
 import { KINEMATICS_STRIDE, POSITION_STRIDE } from '../../engine/constants';
 import type { HotBuffers } from '../../engine/types';
 import {
-    AIRCRAFT_FILL_COLOR,
     AIRCRAFT_ICON_ATLAS_URL,
     AIRCRAFT_ICON_MAPPING,
     AIRCRAFT_ICON_MAX_PX,
@@ -42,6 +41,8 @@ interface BinaryAircraftData {
 
 interface BuildAirspaceLayersParams {
     readonly buffers: HotBuffers;
+    readonly headingRevision: number;
+    readonly iconColor: [number, number, number, number];
     readonly selectedIndex?: number | undefined;
     readonly onClickAircraft?: ((index: number) => void) | undefined;
 }
@@ -54,7 +55,10 @@ interface FollowCenterParams {
     readonly bearingDeg: number;
 }
 
-const angleAttributeCache = new WeakMap<HotBuffers, BinaryAttribute>();
+const angleAttributeCache = new WeakMap<
+    HotBuffers,
+    { readonly revision: number; readonly attribute: BinaryAttribute }
+>();
 
 /**
  * Computes the ground `[longitude, latitude]` camera target that places an
@@ -154,16 +158,21 @@ export function readAircraftTelemetry(
  * @returns Binary attribute descriptor ready for `IconLayer`.
  */
 export function buildBinaryAircraftData(
-    buffers: HotBuffers
+    buffers: HotBuffers,
+    headingRevision: number,
 ): BinaryAircraftData {
-    let angleAttribute = angleAttributeCache.get(buffers);
-    if (angleAttribute === undefined) {
-        angleAttribute = {
-            value: toDeckAngles(buffers.kinematics, buffers.count),
-            size: 1,
+    let cached = angleAttributeCache.get(buffers);
+    if (cached === undefined || cached.revision !== headingRevision) {
+        cached = {
+            revision: headingRevision,
+            attribute: {
+                value: toDeckAngles(buffers.kinematics, buffers.count),
+                size: 1,
+            },
         };
-        angleAttributeCache.set(buffers, angleAttribute);
+        angleAttributeCache.set(buffers, cached);
     }
+    const angleAttribute = cached.attribute;
 
     return {
         length: buffers.count,
@@ -191,16 +200,18 @@ export function buildBinaryAircraftData(
  */
 export function buildAirspaceLayers({
     buffers,
+    headingRevision,
+    iconColor,
     selectedIndex,
     onClickAircraft,
 }: BuildAirspaceLayersParams) {
     const iconLayer = new IconLayer({
         id: AIRCRAFT_LAYER_ID,
-        data: buildBinaryAircraftData(buffers),
+        data: buildBinaryAircraftData(buffers, headingRevision),
         iconAtlas: AIRCRAFT_ICON_ATLAS_URL,
         iconMapping: AIRCRAFT_ICON_MAPPING,
         getIcon: () => AIRCRAFT_ICON_NAME,
-        getColor: AIRCRAFT_FILL_COLOR,
+        getColor: iconColor,
         getSize: AIRCRAFT_ICON_SIZE_METERS,
         sizeUnits: 'meters',
         sizeMinPixels: AIRCRAFT_ICON_MIN_PX,

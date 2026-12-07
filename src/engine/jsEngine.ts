@@ -1,24 +1,6 @@
+import { offsetLonLat } from './geo';
 import { type HotBuffers, type SimulationEngine } from './types';
-import {
-    EARTH_RADIUS_METERS,
-    DEG_TO_RAD,
-    RAD_TO_DEG,
-    MAX_MERCATOR_LAT,
-    KINEMATICS_STRIDE,
-    POSITION_STRIDE,
-} from './constants';
-
-function wrapLongitude(lon: number): number {
-    if (lon > 180) return lon - 360;
-    if (lon < -180) return lon + 360;
-    return lon;
-}
-
-function clampLatitude(lat: number): number {
-    if (lat > MAX_MERCATOR_LAT) return MAX_MERCATOR_LAT;
-    if (lat < -MAX_MERCATOR_LAT) return -MAX_MERCATOR_LAT;
-    return lat;
-}
+import { KINEMATICS_STRIDE, POSITION_STRIDE } from './constants';
 
 export const jsSimulationEngine: SimulationEngine = {
     mode: 'js',
@@ -47,22 +29,10 @@ export const jsSimulationEngine: SimulationEngine = {
                 continue;
             }
 
-            const distance = velocity * deltaSeconds;
-            const headingRad = heading * DEG_TO_RAD;
-            const latRad = lat * DEG_TO_RAD;
-
             // Equirectangular dead-reckoning approximation (accurate for sub-second steps)
-            const dLatDeg =
-                ((distance * Math.cos(headingRad)) / EARTH_RADIUS_METERS) *
-                RAD_TO_DEG;
-            const cosLat = Math.max(Math.cos(latRad), 1e-6);
-            const dLonDeg =
-                ((distance * Math.sin(headingRad)) /
-                    (EARTH_RADIUS_METERS * cosLat)) *
-                RAD_TO_DEG;
-
-            positions[posIdx] = wrapLongitude(lon + dLonDeg);
-            positions[posIdx + 1] = clampLatitude(lat + dLatDeg);
+            const next = offsetLonLat(lon, lat, velocity, heading, deltaSeconds);
+            positions[posIdx] = next.lon;
+            positions[posIdx + 1] = next.lat;
         }
     },
 };

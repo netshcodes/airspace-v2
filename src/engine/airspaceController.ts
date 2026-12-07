@@ -1,28 +1,16 @@
 import type { AircraftMeta, AircraftRecord } from '../domain/types';
+import { AircraftSlots, type ReconcileStats, type ReconcileTiming } from './aircraftSlots';
+import { MAX_DELTA_SECONDS } from './constants';
 import {
     type FrameSnapshot,
     type HotBuffers,
     type SimulationEngine,
 } from './types';
-import {
-    MAX_DELTA_SECONDS,
-    KINEMATICS_STRIDE,
-    POSITION_STRIDE,
-} from './constants';
 
 type FrameListener = (snapshot: FrameSnapshot) => void;
 
-function createEmptyBuffers(): HotBuffers {
-    return {
-        count: 0,
-        positions: new Float32Array(0),
-        kinematics: new Float32Array(0),
-    };
-}
-
 export class AirspaceController {
-    private buffers: HotBuffers = createEmptyBuffers();
-    private metadata: readonly AircraftMeta[] = [];
+    private readonly slots = new AircraftSlots();
     private engine: SimulationEngine;
     private rafId: number | null = null;
     private lastTimestampMs: number | null = null;
@@ -34,38 +22,22 @@ export class AirspaceController {
     }
 
     /** Packs validated domain records into flat SoA Float32Arrays. */
-    loadRecords(records: readonly AircraftRecord[]): void {
-        const count = records.length;
-        const positions = new Float32Array(count * POSITION_STRIDE);
-        const kinematics = new Float32Array(count * KINEMATICS_STRIDE);
-        const metadata: AircraftMeta[] = new Array(count);
+    loadRecords(records: readonly AircraftRecord[], nowMs = Date.now()): void {
+        this.slots.reset(records, nowMs);
+        this.emit(0, 0);
+    }
 
-        for (let i = 0; i < count; i++) {
-            const rec = records[i];
-            if (!rec) continue;
-
-            const posIdx = i * POSITION_STRIDE;
-            positions[posIdx] = rec.lon;
-            positions[posIdx + 1] = rec.lat;
-            positions[posIdx + 2] = rec.altitude;
-
-            const kinIdx = i * KINEMATICS_STRIDE;
-            kinematics[kinIdx] = rec.velocity;
-            kinematics[kinIdx + 1] = rec.heading;
-
-            metadata[i] = rec.meta;
-        }
-
-        this.buffers = { count, positions, kinematics };
-        this.metadata = metadata;
-        this.generation++;
-
-        this.notify({
-            buffers: this.buffers,
-            computeTimeMs: 0,
-            frameDeltaMs: 0,
-            generation: this.generation,
-        });
+    /**
+     * Merges a live poll into the existing slots. Positions of aircraft that
+     * are already on the map stay put until `applyInterpolation` eases them
+     * toward the new fix. The animation loop publishes the result.
+     */
+    reconcileRecords(
+        records: readonly AircraftRecord[],
+        nowMs: number,
+        timing: ReconcileTiming,
+    ): ReconcileStats {
+        return this.slots.reconcile(records, nowMs, timing);
     }
 
     setEngine(engine: SimulationEngine): void {
@@ -77,11 +49,19 @@ export class AirspaceController {
     }
 
     getBuffers(): HotBuffers {
-        return this.buffers;
+        return this.slots.getBuffers();
+    }
+
+    getHeadingRevision(): number {
+        return this.slots.revision;
     }
 
     getMetaByIndex(index: number): AircraftMeta | undefined {
-        return this.metadata[index];
+        return this.slots.getMeta(index);
+    }
+
+    getIndexByIcao(icao24: string): number | undefined {
+        return this.slots.getIndex(icao24);
     }
 
     subscribe(listener: FrameListener): () => void {
@@ -111,23 +91,25 @@ export class AirspaceController {
 
         const frameDeltaMs = timestampMs - prevMs;
         const deltaSeconds = Math.min(frameDeltaMs / 1000, MAX_DELTA_SECONDS);
+        const buffers = this.slots.getBuffers();
 
         const startCompute = performance.now();
-        this.engine.step(this.buffers, deltaSeconds);
+        this.engine.step(buffers, deltaSeconds);
+        this.slots.applyInterpolation(Date.now());
         const computeTimeMs = performance.now() - startCompute;
 
-        this.generation++;
-        this.notify({
-            buffers: this.buffers,
-            computeTimeMs,
-            frameDeltaMs,
-            generation: this.generation,
-        });
-
+        this.emit(computeTimeMs, frameDeltaMs);
         this.rafId = requestAnimationFrame(this.tick);
     };
 
-    private notify(snapshot: FrameSnapshot): void {
+    private emit(computeTimeMs: number, frameDeltaMs: number): void {
+        this.generation += 1;
+        const snapshot: FrameSnapshot = {
+            buffers: this.slots.getBuffers(),
+            computeTimeMs,
+            frameDeltaMs,
+            generation: this.generation,
+        };
         for (const listener of this.listeners) {
             listener(snapshot);
         }

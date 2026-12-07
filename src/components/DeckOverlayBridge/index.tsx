@@ -3,6 +3,11 @@ import { useControl, useMap } from 'react-map-gl/maplibre';
 import { MapboxOverlay } from '@deck.gl/mapbox';
 
 import type { AirspaceController } from '../../engine/airspaceController';
+import type { PlaybackClock } from '../MapChrome/playbackClock';
+import { THEMES } from '../MapChrome/themes';
+import type { TrackAccumulator } from '../../data/tracks/accumulator';
+import type { TripTrack } from '../../data/tracks/types';
+import type { SelectedAircraftTelemetry } from '../../domain/types';
 import { useUiStore } from '../../store/uiStore';
 import { TELEMETRY_INTERVAL_MS } from '../AirspaceMap/constants';
 import {
@@ -15,17 +20,28 @@ import {
     readAircraftTelemetry,
     shouldFlyToSelection,
 } from '../AirspaceMap/utils';
+import { buildTrailLayer } from '../AirspaceMap/trails';
 
 interface DeckOverlayBridgeProps {
     readonly controller: AirspaceController;
+    readonly accumulator: TrackAccumulator;
+    readonly clock: PlaybackClock;
 }
 
-export function DeckOverlayBridge({ controller }: DeckOverlayBridgeProps) {
+const LIVE_EDGE_SECONDS = 1.5;
+
+export function DeckOverlayBridge({
+    controller,
+    accumulator,
+    clock,
+}: DeckOverlayBridgeProps) {
     const { current: mapRef } = useMap();
     const overlay = useControl<MapboxOverlay>(
-        () => new MapboxOverlay({ interleaved: false })
+        () => new MapboxOverlay({ interleaved: false }),
     );
     const flyUntilMsRef = useRef(0);
+    const tripsVersionRef = useRef(-1);
+    const tripsDataRef = useRef<readonly TripTrack[]>([]);
 
     useEffect(() => {
         const map = mapRef?.getMap();
@@ -45,21 +61,20 @@ export function DeckOverlayBridge({ controller }: DeckOverlayBridgeProps) {
         };
     }, [mapRef]);
 
-    // Trigger flyTo + zoom whenever follow mode engages (click or Re-center & Follow)
     useEffect(() => {
         return useUiStore.subscribe((state, prevState) => {
             if (!shouldFlyToSelection(prevState.selection, state.selection)) {
                 return;
             }
-            if (state.selection.kind !== 'selected') {
-                return;
-            }
+            if (state.selection.kind !== 'selected') return;
+            if (state.viewMode !== 'live') return;
 
             const map = mapRef?.getMap();
-            const liveTelemetry = readAircraftTelemetry(
-                controller.getBuffers(),
-                state.selection.index
-            );
+            const index = controller.getIndexByIcao(state.selection.meta.id);
+            const liveTelemetry =
+                index === undefined
+                    ? null
+                    : readAircraftTelemetry(controller.getBuffers(), index);
             if (!map || !liveTelemetry) return;
 
             map.stop();
@@ -83,37 +98,59 @@ export function DeckOverlayBridge({ controller }: DeckOverlayBridgeProps) {
 
         const handleClickAircraft = (index: number) => {
             const meta = controller.getMetaByIndex(index);
-            const telemetry = readAircraftTelemetry(
-                controller.getBuffers(),
-                index
-            );
+            const telemetry = readAircraftTelemetry(controller.getBuffers(), index);
             if (!meta || !telemetry) return;
 
             useUiStore.getState().setSelection({
                 kind: 'selected',
                 index,
                 meta,
-                isFollowing: true,
+                isFollowing: useUiStore.getState().viewMode === 'live',
                 telemetry,
             });
         };
 
-        // Imperative 60Hz subscription: move camera first, then push WebGL buffers
+        const handleClickTrack = (track: TripTrack) => {
+            const index = controller.getIndexByIcao(track.icao24);
+            const meta = controller.getMetaByIndex(index ?? -1) ?? {
+                id: track.icao24,
+                callsign: track.callsign,
+            };
+            const telemetry =
+                index === undefined
+                    ? telemetryFromTrack(track)
+                    : readAircraftTelemetry(controller.getBuffers(), index);
+            if (!telemetry) return;
+
+            useUiStore.getState().setSelection({
+                kind: 'selected',
+                index: index ?? -1,
+                meta,
+                isFollowing: false,
+                telemetry,
+            });
+        };
+
         const unsubscribe = controller.subscribe((frame) => {
             const now = performance.now();
-            const { selection, setSelection, setTelemetry } =
+            const wallMs = Date.now();
+            const { selection, setSelection, setTelemetry, viewMode, themeId } =
                 useUiStore.getState();
-            const selectedIndex =
-                selection.kind === 'selected' ? selection.index : undefined;
+            const theme = THEMES[themeId];
+            const resolvedIndex =
+                selection.kind === 'selected'
+                    ? controller.getIndexByIcao(selection.meta.id)
+                    : undefined;
             const liveSelected =
-                selectedIndex !== undefined
-                    ? readAircraftTelemetry(frame.buffers, selectedIndex)
+                resolvedIndex !== undefined
+                    ? readAircraftTelemetry(frame.buffers, resolvedIndex)
                     : null;
 
             const map = mapRef?.getMap();
             if (
                 map &&
                 liveSelected &&
+                viewMode === 'live' &&
                 selection.kind === 'selected' &&
                 selection.isFollowing &&
                 now >= flyUntilMsRef.current &&
@@ -131,13 +168,49 @@ export function DeckOverlayBridge({ controller }: DeckOverlayBridgeProps) {
                 });
             }
 
-            overlay.setProps({
-                layers: buildAirspaceLayers({
-                    buffers: frame.buffers,
-                    selectedIndex,
-                    onClickAircraft: handleClickAircraft,
-                }),
-            });
+            if (accumulator.getVersion() !== tripsVersionRef.current) {
+                tripsVersionRef.current = accumulator.getVersion();
+                tripsDataRef.current = accumulator.getTripTracks();
+            }
+
+            const timeline = accumulator.getTimeline();
+            const liveSec = timeline
+                ? Math.max(0, (wallMs - timeline.epochMs) / 1000)
+                : 0;
+            const playhead = timeline
+                ? clock.readTime(
+                      wallMs,
+                      timeline.epochMs,
+                      Math.max(timeline.endSec, liveSec),
+                  )
+                : 0;
+            const atLiveEdge = !timeline || liveSec - playhead < LIVE_EDGE_SECONDS;
+            const showIcons = viewMode === 'live' || atLiveEdge;
+
+            const layers = [];
+            if (viewMode === 'trails') {
+                layers.push(
+                    buildTrailLayer({
+                        tracks: tripsDataRef.current,
+                        currentTime: playhead,
+                        theme,
+                        onClickTrack: handleClickTrack,
+                    }),
+                );
+            }
+            if (showIcons) {
+                layers.push(
+                    ...buildAirspaceLayers({
+                        buffers: frame.buffers,
+                        headingRevision: controller.getHeadingRevision(),
+                        iconColor: theme.iconColor,
+                        selectedIndex: resolvedIndex,
+                        onClickAircraft: handleClickAircraft,
+                    }),
+                );
+            }
+
+            overlay.setProps({ layers });
 
             if (now - lastTelemetryMs >= TELEMETRY_INTERVAL_MS) {
                 lastTelemetryMs = now;
@@ -151,12 +224,30 @@ export function DeckOverlayBridge({ controller }: DeckOverlayBridgeProps) {
 
                 if (selection.kind === 'selected' && liveSelected) {
                     setSelection({ ...selection, telemetry: liveSelected });
+                } else if (
+                    selection.kind === 'selected' &&
+                    resolvedIndex === undefined &&
+                    viewMode === 'live'
+                ) {
+                    setSelection({ kind: 'none' });
                 }
             }
         });
 
         return unsubscribe;
-    }, [controller, mapRef, overlay]);
+    }, [accumulator, clock, controller, mapRef, overlay]);
 
     return null;
+}
+
+function telemetryFromTrack(track: TripTrack): SelectedAircraftTelemetry | null {
+    const last = track.path[track.path.length - 1];
+    if (!last) return null;
+    return {
+        longitude: last[0] ?? 0,
+        latitude: last[1] ?? 0,
+        altitudeMeters: last[2] ?? 0,
+        velocityMps: 0,
+        headingDeg: 0,
+    };
 }

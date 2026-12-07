@@ -1,8 +1,6 @@
 export const MAP_STYLE =
     'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
 
-export const SNAPSHOT_URL = '/snapshot.json';
-
 export const INITIAL_VIEW_STATE = {
     longitude: -80.8431,
     latitude: 35.2271,
@@ -16,9 +14,6 @@ export const TELEMETRY_INTERVAL_MS = 250; // Update React HUD at ~4Hz, not 60Hz
 
 export const AIRCRAFT_LAYER_ID = 'aircraft-icons';
 export const AIRCRAFT_ICON_NAME = 'aircraft';
-export const AIRCRAFT_FILL_COLOR: [number, number, number, number] = [
-    56, 189, 248, 235,
-];
 export const AIRCRAFT_ICON_SIZE_METERS = 9000;
 export const AIRCRAFT_ICON_MIN_PX = 10;
 export const AIRCRAFT_ICON_MAX_PX = 26;
