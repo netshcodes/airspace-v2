@@ -1,5 +1,5 @@
 export const MAP_STYLE =
-    'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
+    'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json';
 
 export const INITIAL_VIEW_STATE = {
     longitude: -80.8431,

@@ -55,6 +55,10 @@ export class TrackAccumulator {
         return this.published;
     }
 
+    getTrackPath(icao24: string): readonly [number, number, number][] {
+        return this.tracks.get(icao24)?.path ?? [];
+    }
+
     getTimeline(): { epochMs: number; endSec: number } | null {
         if (this.epochMs === null || this.published.length === 0) return null;
         let endSec = 0;

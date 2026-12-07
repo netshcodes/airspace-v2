@@ -33,7 +33,7 @@ The Trails toggle draws a deck.gl `TripsLayer` from a client-side session buffer
 
 Offline snapshot mode has only one real fix per aircraft, so the first paint back-projects about three minutes from speed and heading and marks those fixes `estimated`. Live mode does not invent history; trails grow from updates received in the open tab. The scrubber, pause, and live-edge controls move the trail playhead without rendering React at 60Hz.
 
-Themes are Neon (dark), Blueprint (recolored dark basemap), and Paper (light).
+The map uses the Paper basemap. A Demo/Live control chooses the snapshot or the live feed, and the choice is stored in the browser.
 
 ## Interactive camera and selection
 

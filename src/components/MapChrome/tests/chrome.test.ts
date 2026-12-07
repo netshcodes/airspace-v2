@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatTimeline, PlaybackClock } from '../playbackClock';
-import { hashIcao, listThemePaints, trailColor } from '../themes';
+import { hashIcao, trailColor } from '../themes';
 
 describe('PlaybackClock', () => {
     it('follows the live edge, holds a scrub, and catches back up', () => {
@@ -25,8 +25,8 @@ describe('PlaybackClock', () => {
     });
 });
 
-describe('trail themes', () => {
-    it('keeps a stable color for an ICAO and only recolors blueprint layers', () => {
+describe('trail colors', () => {
+    it('keeps a stable color for an ICAO', () => {
         expect(hashIcao('abc123')).toBe(hashIcao('abc123'));
         expect(hashIcao('abc123')).not.toBe(hashIcao('abc124'));
 
@@ -35,19 +35,5 @@ describe('trail themes', () => {
             [4, 5, 6],
         ] as const;
         expect(trailColor('abc123', palette)).toEqual(trailColor('abc123', palette));
-
-        const layers = [
-            { id: 'background', type: 'background' },
-            { id: 'water', type: 'fill' },
-            { id: 'road_motorway', type: 'line' },
-            { id: 'place_city', type: 'symbol' },
-        ];
-        expect(listThemePaints('neon', layers)).toEqual([]);
-        expect(listThemePaints('paper', layers)).toEqual([]);
-        expect(listThemePaints('blueprint', layers)).toEqual([
-            { layerId: 'background', prop: 'background-color', value: '#071426' },
-            { layerId: 'water', prop: 'fill-color', value: '#0b3a5c' },
-            { layerId: 'road_motorway', prop: 'line-color', value: '#9ad7f5' },
-        ]);
     });
 });
