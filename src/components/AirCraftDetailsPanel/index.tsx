@@ -1,12 +1,25 @@
-import { THEMES } from '../MapChrome/themes';
+import { paperTheme } from '../MapChrome/themes';
 import { useUiStore } from '../../store/uiStore';
 import { formatAltitudeFeet, formatHeading, formatSpeedKnots } from './utils';
+import type { SelectedRouteState } from '../../data/routes/types';
+
+function routeLabel(route: SelectedRouteState, callsign: string): string {
+    if (route.kind === 'loading' && route.callsign === callsign) return 'Looking up route…';
+    if (route.kind === 'unknown' && route.callsign === callsign) return 'Route unknown';
+    if (route.kind === 'known' && route.callsign === callsign) {
+        const from = route.origin.iata ?? route.origin.icao;
+        const to = route.destination.iata ?? route.destination.icao;
+        return `${from} → ${to}`;
+    }
+    return 'Route unknown';
+}
 
 export function AircraftDetailsPanel() {
     const selection = useUiStore((state) => state.selection);
     const setSelection = useUiStore((state) => state.setSelection);
     const viewMode = useUiStore((state) => state.viewMode);
-    const theme = THEMES[useUiStore((state) => state.themeId)];
+    const selectedRoute = useUiStore((state) => state.selectedRoute);
+    const theme = paperTheme;
 
     if (selection.kind === 'none') {
         return null;
@@ -51,6 +64,9 @@ export function AircraftDetailsPanel() {
                     </div>
                     <div style={{ color: theme.ui.muted, fontSize: 11 }}>
                         ICAO24: {meta.id.toUpperCase()}
+                    </div>
+                    <div style={{ color: theme.ui.text, fontSize: 11, marginTop: 4 }}>
+                        {routeLabel(selectedRoute, meta.callsign)}
                     </div>
                 </div>
                 <button

@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { useControl, useMap } from 'react-map-gl/maplibre';
+import type { Layer } from '@deck.gl/core';
 import { MapboxOverlay } from '@deck.gl/mapbox';
+import { ScatterplotLayer } from '@deck.gl/layers';
 
 import type { AirspaceController } from '../../engine/airspaceController';
 import type { PlaybackClock } from '../MapChrome/playbackClock';
-import { THEMES } from '../MapChrome/themes';
+import { paperTheme } from '../MapChrome/themes';
 import type { TrackAccumulator } from '../../data/tracks/accumulator';
 import type { TripTrack } from '../../data/tracks/types';
 import type { SelectedAircraftTelemetry } from '../../domain/types';
@@ -21,6 +23,7 @@ import {
     shouldFlyToSelection,
 } from '../AirspaceMap/utils';
 import { buildTrailLayer } from '../AirspaceMap/trails';
+import { buildSelectedPathLayers } from '../AirspaceMap/selectedPath';
 
 interface DeckOverlayBridgeProps {
     readonly controller: AirspaceController;
@@ -67,7 +70,6 @@ export function DeckOverlayBridge({
                 return;
             }
             if (state.selection.kind !== 'selected') return;
-            if (state.viewMode !== 'live') return;
 
             const map = mapRef?.getMap();
             const index = controller.getIndexByIcao(state.selection.meta.id);
@@ -134,9 +136,15 @@ export function DeckOverlayBridge({
         const unsubscribe = controller.subscribe((frame) => {
             const now = performance.now();
             const wallMs = Date.now();
-            const { selection, setSelection, setTelemetry, viewMode, themeId } =
-                useUiStore.getState();
-            const theme = THEMES[themeId];
+            const {
+                selection,
+                setSelection,
+                setTelemetry,
+                viewMode,
+                selectedRoute,
+                userLocation,
+            } = useUiStore.getState();
+            const theme = paperTheme;
             const resolvedIndex =
                 selection.kind === 'selected'
                     ? controller.getIndexByIcao(selection.meta.id)
@@ -187,7 +195,52 @@ export function DeckOverlayBridge({
             const atLiveEdge = !timeline || liveSec - playhead < LIVE_EDGE_SECONDS;
             const showIcons = viewMode === 'live' || atLiveEdge;
 
-            const layers = [];
+            const handleHoverAircraft = (hovering: boolean) => {
+                const canvas = map?.getCanvas();
+                if (canvas) canvas.style.cursor = hovering ? 'pointer' : '';
+            };
+
+            const routeForSelection =
+                selection.kind === 'selected' &&
+                (selectedRoute.kind === 'known' || selectedRoute.kind === 'unknown') &&
+                selectedRoute.callsign === selection.meta.callsign
+                    ? selectedRoute
+                    : null;
+            const recorded =
+                selection.kind === 'selected'
+                    ? accumulator.getTrackPath(selection.meta.id)
+                    : [];
+
+            const layers: Layer[] = [
+                ...buildSelectedPathLayers({
+                    route: routeForSelection,
+                    recorded,
+                    current: liveSelected
+                        ? {
+                              lon: liveSelected.longitude,
+                              lat: liveSelected.latitude,
+                              alt: liveSelected.altitudeMeters,
+                          }
+                        : null,
+                }),
+            ];
+            if (userLocation) {
+                layers.push(
+                    new ScatterplotLayer({
+                        id: 'user-location',
+                        data: [userLocation],
+                        getPosition: (point) => [point.lon, point.lat, 0],
+                        getFillColor: [29, 78, 216, 220],
+                        getLineColor: [255, 255, 255, 255],
+                        stroked: true,
+                        filled: true,
+                        radiusUnits: 'pixels',
+                        getRadius: 8,
+                        lineWidthMinPixels: 2,
+                        pickable: false,
+                    }),
+                );
+            }
             if (viewMode === 'trails') {
                 layers.push(
                     buildTrailLayer({
@@ -206,6 +259,7 @@ export function DeckOverlayBridge({
                         iconColor: theme.iconColor,
                         selectedIndex: resolvedIndex,
                         onClickAircraft: handleClickAircraft,
+                        onHoverAircraft: handleHoverAircraft,
                     }),
                 );
             }

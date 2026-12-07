@@ -168,6 +168,20 @@ export class AircraftSlots {
         return this.indexByIcao.get(icao24);
     }
 
+    findCallsign(candidates: readonly string[]): { index: number; meta: AircraftMeta } | null {
+        for (const candidate of candidates) {
+            const wanted = candidate.trim().toUpperCase();
+            if (wanted.length === 0) continue;
+            for (let index = 0; index < this.count; index += 1) {
+                const meta = this.meta[index];
+                if (meta && meta.callsign.trim().toUpperCase() === wanted) {
+                    return { index, meta };
+                }
+            }
+        }
+        return null;
+    }
+
     private allocate(record: AircraftRecord, nowMs: number): void {
         this.ensure(this.count + 1);
         const index = this.count;

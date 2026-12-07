@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
-import { useMap } from 'react-map-gl/maplibre';
+import { useEffect, useState } from 'react';
 
 import type { TrackAccumulator } from '../../data/tracks/accumulator';
 import type { FeedState } from '../../domain/types';
 import { useUiStore } from '../../store/uiStore';
 import { formatTimeline, type PlaybackClock } from './playbackClock';
-import { listThemePaints, THEME_IDS, THEMES, type ThemeId } from './themes';
+import { paperTheme, type ThemeTokens } from './themes';
 
 interface MapChromeProps {
     readonly clock: PlaybackClock;
@@ -14,11 +13,11 @@ interface MapChromeProps {
 
 export function MapChrome({ clock, accumulator }: MapChromeProps) {
     const viewMode = useUiStore((state) => state.viewMode);
-    const themeId = useUiStore((state) => state.themeId);
+    const feedMode = useUiStore((state) => state.feedMode);
     const feedState = useUiStore((state) => state.feedState);
     const setViewMode = useUiStore((state) => state.setViewMode);
-    const setThemeId = useUiStore((state) => state.setThemeId);
-    const theme = THEMES[themeId];
+    const setFeedMode = useUiStore((state) => state.setFeedMode);
+    const theme = paperTheme;
     const [playhead, setPlayhead] = useState(0);
     const [latestSec, setLatestSec] = useState(0);
 
@@ -41,9 +40,7 @@ export function MapChrome({ clock, accumulator }: MapChromeProps) {
     }, [accumulator, clock, viewMode]);
 
     return (
-        <>
-            <ThemePaint />
-            <section
+        <section
                 aria-label="Airspace controls"
                 onPointerDown={(event) => event.stopPropagation()}
                 style={{
@@ -66,9 +63,25 @@ export function MapChrome({ clock, accumulator }: MapChromeProps) {
                 <div style={{ fontSize: 11, letterSpacing: '0.14em', color: theme.ui.muted }}>
                     AIRSPACE
                 </div>
-                <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                <div role="group" aria-label="Data source" style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                    <Toggle
+                        label="Demo"
+                        ariaLabel="Demo data"
+                        pressed={feedMode === 'demo'}
+                        theme={theme}
+                        onClick={() => setFeedMode('demo')}
+                    />
                     <Toggle
                         label="Live"
+                        ariaLabel="Live data"
+                        pressed={feedMode === 'live'}
+                        theme={theme}
+                        onClick={() => setFeedMode('live')}
+                    />
+                </div>
+                <div role="group" aria-label="Map view" style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                    <Toggle
+                        label="Planes"
                         pressed={viewMode === 'live'}
                         theme={theme}
                         onClick={() => setViewMode('live')}
@@ -79,21 +92,6 @@ export function MapChrome({ clock, accumulator }: MapChromeProps) {
                         theme={theme}
                         onClick={() => setViewMode('trails')}
                     />
-                </div>
-                <div
-                    role="group"
-                    aria-label="Map theme"
-                    style={{ display: 'flex', gap: 8, marginTop: 8 }}
-                >
-                    {THEME_IDS.map((id) => (
-                        <Toggle
-                            key={id}
-                            label={THEMES[id].label}
-                            pressed={themeId === id}
-                            theme={theme}
-                            onClick={() => setThemeId(id)}
-                        />
-                    ))}
                 </div>
                 <p role="status" style={{ margin: '12px 0 0', lineHeight: 1.4 }}>
                     {feedLabel(feedState)}
@@ -119,53 +117,7 @@ export function MapChrome({ clock, accumulator }: MapChromeProps) {
                     />
                 ) : null}
             </section>
-        </>
     );
-}
-
-function ThemePaint() {
-    const themeId = useUiStore((state) => state.themeId);
-    const { current } = useMap();
-    const previous = useRef<ThemeId>(themeId);
-
-    useEffect(() => {
-        const map = current?.getMap();
-        if (!map) return;
-        const theme = THEMES[themeId];
-        document.body.style.background = theme.pageBackground;
-
-        let cancelled = false;
-        const apply = () => {
-            if (cancelled) return;
-            const layers = map.getStyle()?.layers ?? [];
-            for (const paint of listThemePaints(themeId, layers)) {
-                if (!map.getLayer(paint.layerId)) continue;
-                if (paint.prop === 'background-color') {
-                    map.setPaintProperty(paint.layerId, 'background-color', paint.value);
-                } else if (paint.prop === 'fill-color') {
-                    map.setPaintProperty(paint.layerId, 'fill-color', paint.value);
-                } else {
-                    map.setPaintProperty(paint.layerId, 'line-color', paint.value);
-                }
-            }
-        };
-
-        const leavingBlueprint = previous.current === 'blueprint' && themeId === 'neon';
-        previous.current = themeId;
-        map.on('style.load', apply);
-        if (leavingBlueprint) {
-            map.setStyle(theme.mapStyle, { diff: false });
-        } else if (map.isStyleLoaded()) {
-            apply();
-        }
-
-        return () => {
-            cancelled = true;
-            map.off('style.load', apply);
-        };
-    }, [current, themeId]);
-
-    return null;
 }
 
 function TrailScrubber({
@@ -179,7 +131,7 @@ function TrailScrubber({
     readonly accumulator: TrackAccumulator;
     readonly playhead: number;
     readonly latestSec: number;
-    readonly theme: (typeof THEMES)[ThemeId];
+    readonly theme: ThemeTokens;
 }) {
     const [dragValue, setDragValue] = useState<number | null>(null);
     const [, bump] = useState(0);
@@ -271,15 +223,18 @@ function Toggle({
     pressed,
     onClick,
     theme,
+    ariaLabel,
 }: {
     readonly label: string;
     readonly pressed: boolean;
     readonly onClick: () => void;
-    readonly theme: (typeof THEMES)[ThemeId];
+    readonly theme: ThemeTokens;
+    readonly ariaLabel?: string;
 }) {
     return (
         <button
             type="button"
+            aria-label={ariaLabel ?? label}
             aria-pressed={pressed}
             onClick={onClick}
             style={{

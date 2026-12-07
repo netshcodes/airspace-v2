@@ -4,21 +4,24 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 
 import { AirspaceController } from '../../engine/airspaceController';
 import { jsSimulationEngine } from '../../engine/jsEngine';
+import { LIVE_DATA_NOTE, noticeForFeedFailure } from '../../data/feeds/mode';
 import {
-    LIVE_FAILURES_BEFORE_FALLBACK,
     LIVE_POLL_INTERVAL_MS,
     LIVE_UPSTREAM_ID,
-    SNAPSHOT_RETRY_MS,
+    SNAPSHOT_URL,
     STALE_AIRCRAFT_MS,
 } from '../../data/feeds/constants';
 import { loadLiveFeed, loadSnapshotFeed } from '../../data/feeds/client';
 import { queryAround, queryFromView } from '../../data/feeds/query';
 import type { AircraftQuery } from '../../data/feeds/types';
+import { loadFlightRoute } from '../../data/routes/client';
 import { TrackAccumulator } from '../../data/tracks/accumulator';
 import { PlaybackClock } from '../MapChrome/playbackClock';
-import { THEMES } from '../MapChrome/themes';
+import { paperTheme } from '../MapChrome/themes';
 import { useUiStore } from '../../store/uiStore';
 import { DeckOverlayBridge } from '../DeckOverlayBridge';
+import { FlightSearch } from '../FlightSearch';
+import { LocateControl } from '../LocateControl';
 import { MapChrome } from '../MapChrome';
 import { INITIAL_VIEW_STATE, MAX_PITCH } from './constants';
 import { AircraftDetailsPanel } from '../AirCraftDetailsPanel';
@@ -30,6 +33,7 @@ export function AirspaceMap() {
     const [accumulator] = useState(() => new TrackAccumulator());
     const [clock] = useState(() => new PlaybackClock());
     const mapRef = useRef<MapRef | null>(null);
+    const feedMode = useUiStore((state) => state.feedMode);
 
     useEffect(() => {
         return controller.subscribe((frame) => {
@@ -44,67 +48,59 @@ export function AirspaceMap() {
     useEffect(() => {
         let cancelled = false;
         let timer = 0;
-        let failures = 0;
-        let mode: 'pending' | 'live' | 'snapshot' = 'pending';
         const abort = new AbortController();
 
-        const showSnapshot = async (reason: string) => {
+        const loadDemo = async () => {
+            useUiStore.getState().setFeedState({
+                kind: 'loading',
+                source: { kind: 'snapshot', url: SNAPSHOT_URL },
+            });
             const result = await loadSnapshotFeed(abort.signal);
-            if (cancelled || abort.signal.aborted || result.kind === 'error') {
-                if (!cancelled && result.kind === 'error' && result.message !== 'aborted') {
-                    useUiStore.getState().setFeedState({
-                        kind: 'error',
-                        message: result.message,
-                    });
+            if (cancelled || abort.signal.aborted) return;
+            if (result.kind === 'error') {
+                if (result.message !== 'aborted') {
+                    useUiStore.getState().setFeedState({ kind: 'error', message: result.message });
                 }
                 return;
             }
-
-            const center = mapCenter(mapRef.current);
-            accumulator.seedSnapshot(result.records, Date.now(), center);
+            accumulator.seedSnapshot(result.records, Date.now(), mapCenter(mapRef.current));
             controller.loadRecords(result.records);
             controller.start();
-            mode = 'snapshot';
-            failures = 0;
             useUiStore.getState().setFeedState({
                 kind: 'ready',
                 aircraftCount: result.records.length,
                 updatedAtMs: result.updatedAtMs,
                 origin: 'snapshot',
-                notice: `Live feed unavailable (${reason}). Showing the offline snapshot.`,
+                notice: useUiStore.getState().feedNotice,
             });
         };
+
+        if (feedMode === 'demo') {
+            void loadDemo();
+            return () => {
+                cancelled = true;
+                abort.abort();
+                controller.stop();
+            };
+        }
 
         const poll = async () => {
             if (cancelled) return;
             const result = await loadLiveFeed(queryForMap(mapRef.current), abort.signal);
-            if (cancelled || abort.signal.aborted || result.kind === 'error' && result.message === 'aborted') {
+            if (cancelled || abort.signal.aborted || (result.kind === 'error' && result.message === 'aborted')) {
                 return;
             }
             if (result.kind === 'error') {
-                failures += 1;
-                if (mode === 'live' && failures < LIVE_FAILURES_BEFORE_FALLBACK) {
-                    const current = useUiStore.getState().feedState;
-                    if (current.kind === 'ready') {
-                        useUiStore.getState().setFeedState({
-                            ...current,
-                            notice: 'Live update failed. Holding the last positions.',
-                        });
-                    }
-                    return;
-                }
-                if (mode === 'snapshot') return;
-                await showSnapshot(result.message);
+                useUiStore.getState().setFeedMode('demo', noticeForFeedFailure(result.message));
                 return;
             }
 
-            failures = 0;
             const now = Date.now();
-            if (mode !== 'live') {
+            const current = useUiStore.getState().feedState;
+            if (current.kind !== 'ready' || current.origin !== 'live') {
                 accumulator.reset('live');
                 controller.loadRecords(result.records, now);
                 controller.start();
-                mode = 'live';
             } else {
                 controller.reconcileRecords(result.records, now, {
                     staleAfterMs: STALE_AIRCRAFT_MS,
@@ -116,7 +112,7 @@ export function AirspaceMap() {
                 aircraftCount: result.records.length,
                 updatedAtMs: result.updatedAtMs,
                 origin: 'live',
-                notice: null,
+                notice: LIVE_DATA_NOTE,
             });
         };
 
@@ -127,11 +123,10 @@ export function AirspaceMap() {
 
         const run = async () => {
             await poll();
-            if (cancelled) return;
-            const delay = mode === 'snapshot' ? SNAPSHOT_RETRY_MS : LIVE_POLL_INTERVAL_MS;
+            if (cancelled || useUiStore.getState().feedMode !== 'live') return;
             timer = window.setTimeout(() => {
                 void run();
-            }, delay);
+            }, LIVE_POLL_INTERVAL_MS);
         };
         void run();
 
@@ -141,31 +136,7 @@ export function AirspaceMap() {
             window.clearTimeout(timer);
             controller.stop();
         };
-    }, [accumulator, controller]);
-
-    return (
-        <ThemedMap
-            mapRef={mapRef}
-            controller={controller}
-            accumulator={accumulator}
-            clock={clock}
-        />
-    );
-}
-
-function ThemedMap({
-    mapRef,
-    controller,
-    accumulator,
-    clock,
-}: {
-    readonly mapRef: { current: MapRef | null };
-    readonly controller: AirspaceController;
-    readonly accumulator: TrackAccumulator;
-    readonly clock: PlaybackClock;
-}) {
-    const themeId = useUiStore((state) => state.themeId);
-    const theme = THEMES[themeId];
+    }, [accumulator, controller, feedMode]);
 
     return (
         <div
@@ -173,13 +144,13 @@ function ThemedMap({
                 width: '100vw',
                 height: '100vh',
                 position: 'relative',
-                background: theme.pageBackground,
+                background: paperTheme.pageBackground,
             }}
         >
             <MapLibreMap
                 ref={mapRef}
                 initialViewState={INITIAL_VIEW_STATE}
-                mapStyle={theme.mapStyle}
+                mapStyle={paperTheme.mapStyle}
                 maxPitch={MAX_PITCH}
             >
                 <DeckOverlayBridge
@@ -187,12 +158,45 @@ function ThemedMap({
                     accumulator={accumulator}
                     clock={clock}
                 />
+                <RouteLoader />
+                <FlightSearch controller={controller} />
                 <MapChrome clock={clock} accumulator={accumulator} />
+                <LocateControl controller={controller} />
                 <NavigationControl position="top-right" />
                 <AircraftDetailsPanel />
             </MapLibreMap>
         </div>
     );
+}
+
+function RouteLoader() {
+    const callsign = useUiStore((state) =>
+        state.selection.kind === 'selected' ? state.selection.meta.callsign : null,
+    );
+    const feedMode = useUiStore((state) => state.feedMode);
+
+    useEffect(() => {
+        if (!callsign) {
+            useUiStore.getState().setSelectedRoute({ kind: 'idle' });
+            return;
+        }
+        if (feedMode === 'demo') {
+            useUiStore.getState().setSelectedRoute({ kind: 'unknown', callsign });
+            return;
+        }
+
+        const abort = new AbortController();
+        useUiStore.getState().setSelectedRoute({ kind: 'loading', callsign });
+        void loadFlightRoute(callsign, abort.signal).then((route) => {
+            if (abort.signal.aborted) return;
+            const current = useUiStore.getState().selection;
+            if (current.kind !== 'selected' || current.meta.callsign !== callsign) return;
+            useUiStore.getState().setSelectedRoute(route);
+        });
+        return () => abort.abort();
+    }, [callsign, feedMode]);
+
+    return null;
 }
 
 function queryForMap(map: MapRef | null): AircraftQuery {

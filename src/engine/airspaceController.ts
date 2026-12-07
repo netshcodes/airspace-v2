@@ -1,4 +1,5 @@
 import type { AircraftMeta, AircraftRecord } from '../domain/types';
+import { flightQueryCandidates } from '../search/flightNumber';
 import { AircraftSlots, type ReconcileStats, type ReconcileTiming } from './aircraftSlots';
 import { MAX_DELTA_SECONDS } from './constants';
 import {
@@ -62,6 +63,10 @@ export class AirspaceController {
 
     getIndexByIcao(icao24: string): number | undefined {
         return this.slots.getIndex(icao24);
+    }
+
+    findByQuery(query: string): { index: number; meta: AircraftMeta } | null {
+        return this.slots.findCallsign(flightQueryCandidates(query));
     }
 
     subscribe(listener: FrameListener): () => void {

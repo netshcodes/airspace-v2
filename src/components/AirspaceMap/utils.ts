@@ -45,6 +45,7 @@ interface BuildAirspaceLayersParams {
     readonly iconColor: [number, number, number, number];
     readonly selectedIndex?: number | undefined;
     readonly onClickAircraft?: ((index: number) => void) | undefined;
+    readonly onHoverAircraft?: ((hovering: boolean) => void) | undefined;
 }
 
 interface FollowCenterParams {
@@ -204,6 +205,7 @@ export function buildAirspaceLayers({
     iconColor,
     selectedIndex,
     onClickAircraft,
+    onHoverAircraft,
 }: BuildAirspaceLayersParams) {
     const iconLayer = new IconLayer({
         id: AIRCRAFT_LAYER_ID,
@@ -218,6 +220,11 @@ export function buildAirspaceLayers({
         sizeMaxPixels: AIRCRAFT_ICON_MAX_PX,
         billboard: false,
         pickable: true,
+        autoHighlight: true,
+        highlightColor: [29, 78, 216, 255],
+        onHover: (info: PickingInfo) => {
+            onHoverAircraft?.(info.index >= 0);
+        },
         onClick: (info: PickingInfo) => {
             if (info.index >= 0) {
                 onClickAircraft?.(info.index);

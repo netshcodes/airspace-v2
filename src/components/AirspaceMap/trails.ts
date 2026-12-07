@@ -2,7 +2,7 @@ import { TripsLayer } from '@deck.gl/geo-layers';
 import type { PickingInfo } from '@deck.gl/core';
 import { TRAIL_LENGTH_SECONDS } from '../../data/tracks/constants';
 import type { TripTrack } from '../../data/tracks/types';
-import { THEMES, trailColor, type ThemeTokens } from '../MapChrome/themes';
+import { paperTheme, trailColor, type ThemeTokens } from '../MapChrome/themes';
 
 interface BuildTrailLayerParams {
     readonly tracks: readonly TripTrack[];
@@ -19,7 +19,7 @@ function getTripTimestamps(track: TripTrack): number[] {
     return track.timestamps;
 }
 
-let activePalette = THEMES.neon.trailPalette;
+let activePalette = paperTheme.trailPalette;
 
 const getTrailColor = (track: TripTrack): readonly [number, number, number] =>
     trailColor(track.icao24, activePalette);
@@ -55,7 +55,7 @@ export function buildTrailLayer({
         getPath: getTripPath,
         getTimestamps: getTripTimestamps,
         getColor: getTrailColor,
-        updateTriggers: { getColor: theme.id },
+        updateTriggers: { getColor: theme.mapStyle },
         currentTime,
         trailLength: TRAIL_LENGTH_SECONDS,
         fadeTrail: true,
