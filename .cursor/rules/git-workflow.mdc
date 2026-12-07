@@ -1,0 +1,13 @@
+---
+description: Local commits and PR confirmation workflow
+alwaysApply: true
+---
+
+# Git & PR workflow
+
+- Make all changes locally in this workspace.
+- After completing each user ask, create a git commit for that ask.
+- Use [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `chore:`, `refactor:`, `docs:`, `test:`, `style:`, etc.
+- Work on a feature branch (not directly on `main` when preparing a PR).
+- Do **not** open a pull request until the user explicitly confirms after you report the branch/commit is ready.
+- When confirmed, push the branch and open the PR.
