@@ -8,3 +8,417 @@ body,
     overflow: hidden;
     background: #f4f6f8;
 }
+
+:root {
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --hud-bg: rgba(247, 249, 251, 0.86);
+    --hud-ink: #101820;
+    --hud-muted: #3c4b5c;
+    --hud-line: rgba(16, 24, 32, 0.16);
+    --hud-accent: #0c4a6e;
+    --hud-sans: system-ui, sans-serif;
+    --hud-mono: ui-monospace, 'SFMono-Regular', menlo, monospace;
+}
+
+.hud {
+    position: absolute;
+    z-index: 12;
+    color: var(--hud-ink);
+    font-family: var(--hud-sans);
+    pointer-events: auto;
+}
+
+.hud-panel,
+.hud-dock,
+.hud-btn,
+.hud-close {
+    box-sizing: border-box;
+}
+
+.hud-panel {
+    background: var(--hud-bg);
+    border: 1px solid var(--hud-line);
+    backdrop-filter: blur(18px) saturate(1.15);
+    box-shadow: 0 8px 24px rgba(16, 24, 32, 0.08);
+}
+
+.hud-cluster {
+    top: 16px;
+    left: 16px;
+    width: 320px;
+    max-width: calc(100vw - 32px);
+    padding: 16px;
+}
+
+.hud-search {
+    top: 16px;
+    left: 50%;
+    width: 400px;
+    max-width: calc(100vw - 640px);
+    transform: translateX(-50%);
+    z-index: 13;
+}
+
+.hud-search input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 16px;
+    border-radius: 0;
+    border: 1px solid var(--hud-line);
+    background: var(--hud-bg);
+    color: var(--hud-ink);
+    font-family: var(--hud-mono);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    outline: none;
+}
+
+.hud-search input::placeholder {
+    color: var(--hud-muted);
+}
+
+.hud-search input:focus-visible,
+.hud-btn:focus-visible,
+.hud-close:focus-visible {
+    outline: 1px solid var(--hud-accent);
+    outline-offset: 2px;
+}
+
+.hud-note {
+    margin: 8px 0 0;
+    padding: 8px 12px;
+    background: var(--hud-bg);
+    border: 1px solid var(--hud-line);
+    color: var(--hud-ink);
+    font-family: var(--hud-sans);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.hud-kicker {
+    margin: 0;
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    color: var(--hud-accent);
+}
+
+.hud-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.hud-btn {
+    flex: 1;
+    padding: 8px;
+    border-radius: 0;
+    border: 1px solid var(--hud-line);
+    background: transparent;
+    color: var(--hud-ink);
+    cursor: pointer;
+    font-family: var(--hud-sans);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    transition: transform 160ms var(--ease-out);
+}
+
+.hud-btn[aria-pressed='true'] {
+    border-color: var(--hud-accent);
+    color: var(--hud-accent);
+    background: rgba(12, 74, 110, 0.08);
+}
+
+.hud-status {
+    margin: 8px 0 0;
+    font-family: var(--hud-mono);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.hud-muted {
+    color: var(--hud-muted);
+}
+
+.hud-accent {
+    color: var(--hud-accent);
+}
+
+.hud-locate {
+    right: 16px;
+    bottom: 24px;
+    z-index: 13;
+    width: 220px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+}
+
+.hud-locate .hud-btn {
+    flex: none;
+    padding: 8px 16px;
+}
+
+.hud-dock {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 320px;
+    max-height: calc(100vh - 32px);
+    z-index: 14;
+    display: flex;
+    flex-direction: column;
+    padding: 24px;
+    gap: 16px;
+    overflow: auto;
+    transform: translateX(104%);
+    transition: transform 220ms var(--ease-out);
+    pointer-events: none;
+}
+
+.hud-dock[data-open='true'] {
+    transform: translateX(0);
+    pointer-events: auto;
+}
+
+.hud-dock-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.hud-callsign {
+    margin: 0;
+    font-family: var(--hud-mono);
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: 0.06em;
+}
+
+.hud-airline {
+    margin: 8px 0 0;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--hud-muted);
+}
+
+.hud-close {
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--hud-line);
+    background: transparent;
+    color: var(--hud-ink);
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1;
+}
+
+.hud-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 8px;
+    margin: 0;
+}
+
+.hud-grid dt {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--hud-muted);
+}
+
+.hud-grid dd {
+    margin: 4px 0 0;
+    font-family: var(--hud-mono);
+    font-size: 18px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+}
+
+.hud-route {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-family: var(--hud-mono);
+    font-size: 14px;
+    letter-spacing: 0.08em;
+}
+
+.hud-track {
+    position: relative;
+    height: 2px;
+    margin-top: 8px;
+    background: rgba(16, 24, 32, 0.12);
+    overflow: hidden;
+}
+
+.hud-track > span {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 100%;
+    background: var(--hud-accent);
+    transform-origin: left center;
+    transition: transform 220ms var(--ease-out);
+}
+
+.hud-chip {
+    align-self: flex-start;
+    padding: 4px 8px;
+    border: 1px solid var(--hud-accent);
+    color: var(--hud-accent);
+    font-family: var(--hud-mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.hud-follow {
+    flex: none;
+    align-self: stretch;
+}
+
+.bracket {
+    position: relative;
+}
+
+.hud.bracket,
+.hud-dock.bracket {
+    position: absolute;
+}
+
+.bracket::before,
+.bracket::after {
+    content: '';
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    pointer-events: none;
+}
+
+.bracket::before {
+    top: -1px;
+    left: -1px;
+    border-top: 1px solid var(--hud-accent);
+    border-left: 1px solid var(--hud-accent);
+}
+
+.bracket::after {
+    right: -1px;
+    bottom: -1px;
+    border-right: 1px solid var(--hud-accent);
+    border-bottom: 1px solid var(--hud-accent);
+}
+
+.bracket-tr,
+.bracket-bl {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    pointer-events: none;
+}
+
+.bracket-tr {
+    top: -1px;
+    right: -1px;
+    border-top: 1px solid var(--hud-accent);
+    border-right: 1px solid var(--hud-accent);
+}
+
+.bracket-bl {
+    left: -1px;
+    bottom: -1px;
+    border-left: 1px solid var(--hud-accent);
+    border-bottom: 1px solid var(--hud-accent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .hud-btn:hover,
+    .hud-close:hover {
+        border-color: var(--hud-accent);
+    }
+}
+
+.hud-btn:active,
+.hud-close:active {
+    transform: scale(0.97);
+}
+
+body:has(.hud-dock[data-open='true']) .maplibregl-ctrl-top-right {
+    transform: translateX(-336px);
+    transition: transform 220ms var(--ease-out);
+}
+
+@media (max-width: 1100px) {
+    .hud-search {
+        left: 352px;
+        right: 16px;
+        width: auto;
+        max-width: none;
+        transform: none;
+    }
+
+    body:has(.hud-dock[data-open='true']) .hud-search {
+        right: 352px;
+    }
+}
+
+@media (max-width: 767px) {
+    .hud-search,
+    body:has(.hud-dock[data-open='true']) .hud-search {
+        top: 212px;
+        left: 16px;
+        right: 16px;
+        width: auto;
+        max-width: none;
+        transform: none;
+    }
+
+    body:has(.hud-dock[data-open='true']) .hud-search {
+        right: 132px;
+    }
+
+    .hud-dock {
+        top: auto;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        width: 100%;
+        max-height: min(70vh, 560px);
+        transform: translateY(104%);
+    }
+
+    .hud-dock[data-open='true'] {
+        transform: translateY(0);
+    }
+
+    .hud-locate {
+        bottom: 16px;
+    }
+
+    body:has(.hud-dock[data-open='true']) .hud-locate {
+        bottom: auto;
+        top: 212px;
+        right: 16px;
+        width: auto;
+        transform: none;
+    }
+
+    body:has(.hud-dock[data-open='true']) .maplibregl-ctrl-top-right {
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hud-dock,
+    .hud-btn,
+    .hud-close,
+    .hud-locate,
+    .maplibregl-ctrl-top-right,
+    .hud-track > span {
+        transition: none;
+    }
+}

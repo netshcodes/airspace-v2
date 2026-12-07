@@ -129,8 +129,19 @@ test('locate says access is off when geolocation is denied', async ({ page }) =>
     });
     await page.goto('/');
     await expect(page.getByText(/Offline snapshot/)).toBeVisible();
+    await selectFlight(page, 'UA1515');
+    const panel = flightPanel(page);
+    await expect(panel).toBeVisible();
+    await armCameraProbe(page);
+    await expect.poll(async () => Number.isFinite((await readCamera(page)).lat)).toBe(true);
+    const before = await readCamera(page);
     await page.getByRole('button', { name: 'Locate me' }).click();
     await expect(page.getByText('Location access is off.')).toBeVisible();
+    await expect(panel).toBeVisible();
+    await page.waitForTimeout(800);
+    const after = await readCamera(page);
+    expect(Math.abs(after.lat - before.lat)).toBeLessThan(0.5);
+    expect(Math.abs(after.lon - before.lon)).toBeLessThan(0.5);
 });
 
 test('locate offers zoom out when no flights are nearby', async ({ page }) => {
@@ -163,3 +174,100 @@ test('locate offers zoom out when no flights are nearby', async ({ page }) => {
     await page.getByRole('button', { name: 'Zoom out to find flights' }).click();
     await expect(page.getByText('No flights nearby')).toHaveCount(0, { timeout: 25_000 });
 });
+
+test('locate me drops a followed flight and stays on the user', async ({ page }) => {
+    await page.addInitScript(() => {
+        navigator.geolocation.getCurrentPosition = (success) => {
+            success({
+                coords: {
+                    latitude: 47.6062,
+                    longitude: -122.3321,
+                    accuracy: 20,
+                    altitude: null,
+                    altitudeAccuracy: null,
+                    heading: null,
+                    speed: null,
+                    toJSON() {
+                        return {};
+                    },
+                },
+                timestamp: Date.now(),
+                toJSON() {
+                    return {};
+                },
+            });
+        };
+    });
+    await page.goto('/');
+    await expect(page.getByText(/Offline snapshot/)).toBeVisible();
+    await selectFlight(page, 'UA1515');
+    const panel = flightPanel(page);
+    await expect(panel).toBeVisible();
+    await armCameraProbe(page);
+    await page.getByRole('button', { name: 'Locate me' }).click();
+    await expect(panel).toBeHidden();
+    await expect(page.getByText(/Centered on your location|No flights nearby/)).toBeVisible();
+    await expect
+        .poll(async () => {
+            const center = await readCamera(page);
+            return (
+                Math.abs(center.lat - 47.6062) < 0.5 &&
+                Math.abs(center.lon - -122.3321) < 0.5
+            );
+        }, { timeout: 8_000 })
+        .toBe(true);
+    await page.waitForTimeout(2_000);
+    const center = await readCamera(page);
+    expect(center.lat).toBeCloseTo(47.6062, 0);
+    expect(center.lon).toBeCloseTo(-122.3321, 0);
+    expect(Math.abs(center.lat - 38.09)).toBeGreaterThan(4);
+});
+
+test('flight details dock opens, closes, and dismisses with Escape', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByText(/Offline snapshot/)).toBeVisible();
+    await selectFlight(page, 'UA1515');
+    const panel = flightPanel(page);
+    await expect(panel).toBeVisible();
+    await expect(panel.getByText(/United/i)).toBeVisible();
+    await expect(panel.getByText('Demo')).toBeVisible();
+    await expect(panel.getByText('Altitude')).toBeVisible();
+    await expect(panel.getByText('Ground speed')).toBeVisible();
+    await expect(panel.getByText('Heading')).toBeVisible();
+    await expect(panel.getByText('Vertical rate')).toBeVisible();
+
+    await panel.getByRole('button', { name: 'Close aircraft details' }).click();
+    await expect(panel).toBeHidden();
+
+    await selectFlight(page, 'UA1515');
+    await expect(panel).toBeVisible();
+    await panel.getByRole('button', { name: 'Close aircraft details' }).focus();
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+});
+
+function flightPanel(page: import('@playwright/test').Page) {
+    return page.getByRole('complementary', { name: 'Flight details' });
+}
+
+async function selectFlight(page: import('@playwright/test').Page, query: string) {
+    const search = page.getByRole('searchbox', { name: 'Search flights' });
+    await search.fill(query);
+    await search.press('Enter');
+}
+
+async function armCameraProbe(page: import('@playwright/test').Page) {
+    await page.evaluate(() => {
+        (window as Window & { __airspaceProbe?: boolean }).__airspaceProbe = true;
+    });
+}
+
+async function readCamera(page: import('@playwright/test').Page) {
+    return page.evaluate(() => {
+        const center = (window as Window & {
+            __airspaceCenter?: { lon: number; lat: number };
+        }).__airspaceCenter;
+        if (!center) return { lon: Number.NaN, lat: Number.NaN };
+        return center;
+    });
+}

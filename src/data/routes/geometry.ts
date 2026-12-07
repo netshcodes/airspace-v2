@@ -67,6 +67,13 @@ export function buildFlownPath(input: {
     return points;
 }
 
+export function routeProgress(origin: LonLat, destination: LonLat, current: LonLat): number {
+    const total = distanceMeters(origin.lon, origin.lat, destination.lon, destination.lat);
+    if (total < 1_000) return 0;
+    const done = distanceMeters(origin.lon, origin.lat, current.lon, current.lat);
+    return Math.min(1, Math.max(0, done / total));
+}
+
 export function buildRemainingPath(
     current: { readonly lon: number; readonly lat: number; readonly alt: number },
     destination: LonLat | null,

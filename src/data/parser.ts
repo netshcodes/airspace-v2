@@ -32,6 +32,7 @@ const IDX = {
     ON_GROUND: 8,
     VELOCITY: 9,
     HEADING: 10,
+    VERTICAL_RATE: 11,
     GEO_ALT: 13,
 } as const;
 
@@ -46,6 +47,12 @@ export type OpenSkyParseResult =
           readonly kind: 'error';
           readonly message: string;
       };
+
+export function readVerticalRate(value: unknown): number | null {
+    if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+    if (value < -50 || value > 50) return null;
+    return value;
+}
 
 export function parseOpenSkyPayload(raw: unknown): OpenSkyParseResult {
     const parsed = OpenSkyResponseSchema.safeParse(raw);
@@ -113,6 +120,7 @@ export function parseOpenSkyPayload(raw: unknown): OpenSkyParseResult {
             altitude: rawAlt,
             velocity: rawVelocity,
             heading: rawHeading,
+            verticalRateMps: readVerticalRate(row[IDX.VERTICAL_RATE]),
         });
     }
 

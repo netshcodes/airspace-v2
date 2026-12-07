@@ -1,3 +1,5 @@
+import { MAP_STYLE } from '../AirspaceMap/constants';
+
 export interface ThemeTokens {
     readonly mapStyle: string;
     readonly pageBackground: string;
@@ -14,9 +16,9 @@ export interface ThemeTokens {
     };
 }
 
-/** The only map theme. Neon and blueprint were removed. */
+/** The only map theme. Swap `MAP_STYLE` to change the basemap. */
 export const paperTheme: ThemeTokens = {
-    mapStyle: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
+    mapStyle: MAP_STYLE,
     pageBackground: '#f4f6f8',
     iconColor: [15, 23, 42, 230],
     trailWidth: 2,
@@ -28,12 +30,12 @@ export const paperTheme: ThemeTokens = {
         [120, 53, 15],
     ],
     ui: {
-        panel: 'rgba(255, 255, 255, 0.94)',
-        text: '#0f172a',
-        muted: '#475569',
-        accent: '#1d4ed8',
-        border: 'rgba(15, 23, 42, 0.14)',
-        buttonActive: 'rgba(29, 78, 216, 0.12)',
+        panel: 'rgba(247, 249, 251, 0.86)',
+        text: '#101820',
+        muted: '#3c4b5c',
+        accent: '#0c4a6e',
+        border: 'rgba(16, 24, 32, 0.16)',
+        buttonActive: 'rgba(12, 74, 110, 0.1)',
     },
 };
 

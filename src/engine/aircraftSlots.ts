@@ -41,6 +41,7 @@ export class AircraftSlots {
     private interpStartMs: Float64Array;
     private interpEndMs: Float64Array;
     private lastSeenMs: Float64Array;
+    private verticalRates: Float32Array;
     private meta: (AircraftMeta | null)[];
     private readonly indexByIcao = new Map<string, number>();
     private hot: MutableHotBuffers;
@@ -54,6 +55,7 @@ export class AircraftSlots {
         this.interpStartMs = new Float64Array(this.capacity);
         this.interpEndMs = new Float64Array(this.capacity);
         this.lastSeenMs = new Float64Array(this.capacity);
+        this.verticalRates = new Float32Array(this.capacity);
         this.meta = new Array<AircraftMeta | null>(this.capacity).fill(null);
         this.hot = {
             count: 0,
@@ -168,6 +170,12 @@ export class AircraftSlots {
         return this.indexByIcao.get(icao24);
     }
 
+    getVerticalRate(index: number): number | null {
+        if (index < 0 || index >= this.count) return null;
+        const value = this.verticalRates[index];
+        return value === undefined || Number.isNaN(value) ? null : value;
+    }
+
     findCallsign(candidates: readonly string[]): { index: number; meta: AircraftMeta } | null {
         for (const candidate of candidates) {
             const wanted = candidate.trim().toUpperCase();
@@ -193,6 +201,7 @@ export class AircraftSlots {
         this.interpStartMs[index] = nowMs;
         this.interpEndMs[index] = 0;
         this.lastSeenMs[index] = nowMs;
+        this.verticalRates[index] = record.verticalRateMps ?? Number.NaN;
         this.meta[index] = record.meta;
         this.indexByIcao.set(record.meta.id, index);
     }
@@ -212,6 +221,7 @@ export class AircraftSlots {
         this.origins[offset + 2] = currentAlt;
         writePosition(this.targets, index, record);
         writeKinematics(this.kinematics, index, record);
+        this.verticalRates[index] = record.verticalRateMps ?? Number.NaN;
         this.meta[index] = record.meta;
 
         const previousSeen = this.lastSeenMs[index] ?? nowMs;
@@ -247,6 +257,8 @@ export class AircraftSlots {
         if (start !== undefined) this.interpStartMs[to] = start;
         if (end !== undefined) this.interpEndMs[to] = end;
         if (seen !== undefined) this.lastSeenMs[to] = seen;
+        const climb = this.verticalRates[from];
+        if (climb !== undefined) this.verticalRates[to] = climb;
         this.meta[to] = this.meta[from] ?? null;
     }
 
@@ -262,6 +274,7 @@ export class AircraftSlots {
         this.interpStartMs[index] = 0;
         this.interpEndMs[index] = 0;
         this.lastSeenMs[index] = 0;
+        this.verticalRates[index] = Number.NaN;
     }
 
     private ensure(minCapacity: number): void {
@@ -274,6 +287,7 @@ export class AircraftSlots {
         const interpStartMs = new Float64Array(next);
         const interpEndMs = new Float64Array(next);
         const lastSeenMs = new Float64Array(next);
+        const verticalRates = new Float32Array(next);
         const meta: (AircraftMeta | null)[] = new Array(next).fill(null);
 
         positions.set(this.positions);
@@ -283,6 +297,7 @@ export class AircraftSlots {
         interpStartMs.set(this.interpStartMs);
         interpEndMs.set(this.interpEndMs);
         lastSeenMs.set(this.lastSeenMs);
+        verticalRates.set(this.verticalRates);
         for (let index = 0; index < this.count; index += 1) {
             meta[index] = this.meta[index] ?? null;
         }
@@ -295,6 +310,7 @@ export class AircraftSlots {
         this.interpStartMs = interpStartMs;
         this.interpEndMs = interpEndMs;
         this.lastSeenMs = lastSeenMs;
+        this.verticalRates = verticalRates;
         this.meta = meta;
         this.hot = { count: this.count, positions, kinematics };
     }
