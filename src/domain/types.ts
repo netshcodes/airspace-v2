@@ -70,6 +70,8 @@ export interface AircraftRecord {
     readonly altitude: Meters;
     readonly velocity: MetersPerSecond;
     readonly heading: Degrees;
+    /** Climb rate in meters per second. Null when the feed did not report one. */
+    readonly verticalRateMps: number | null;
 }
 
 // Impossible states (e.g., `isLoading: true` + `error: "..."`) cannot be represented.
@@ -101,6 +103,7 @@ export interface SelectedAircraftTelemetry {
     readonly altitudeMeters: number;
     readonly velocityMps: number;
     readonly headingDeg: number;
+    readonly verticalRateMps: number | null;
 }
 
 export type SelectionState =

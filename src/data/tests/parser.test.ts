@@ -51,6 +51,7 @@ describe('parseOpenSkyPayload', () => {
             altitude: 10250, // prefers geo_altitude over baro_altitude
             velocity: 240.5,
             heading: 90.0,
+            verticalRateMps: 0,
         });
     });
 

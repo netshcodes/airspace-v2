@@ -58,6 +58,7 @@ describe('adsb.lol upstream', () => {
                 altitudeMeters: 3125 * 0.3048,
                 velocityMps: 97.7 * 0.514444,
                 headingDeg: 76.39,
+                verticalRateMps: null,
                 onGround: false,
             },
         ]);

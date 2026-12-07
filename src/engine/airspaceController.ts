@@ -69,6 +69,10 @@ export class AirspaceController {
         return this.slots.findCallsign(flightQueryCandidates(query));
     }
 
+    getVerticalRate(index: number): number | null {
+        return this.slots.getVerticalRate(index);
+    }
+
     subscribe(listener: FrameListener): () => void {
         this.listeners.add(listener);
         return () => {

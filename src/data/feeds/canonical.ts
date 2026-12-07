@@ -9,6 +9,7 @@ import {
     type AircraftRecord,
     type Degrees,
 } from '../../domain/types';
+import { readVerticalRate } from '../parser';
 import type { ParsedAircraftFeed } from './types';
 
 const CanonicalAircraftSchema = z.object({
@@ -19,6 +20,7 @@ const CanonicalAircraftSchema = z.object({
     altitudeMeters: z.number().nullable(),
     velocityMps: z.number().nullable(),
     headingDeg: z.number().nullable(),
+    verticalRateMps: z.number().nullable().optional(),
     onGround: z.boolean(),
 });
 
@@ -88,6 +90,7 @@ function toRecord(
         altitude,
         velocity,
         heading,
+        verticalRateMps: readVerticalRate(aircraft.verticalRateMps),
     };
 }
 

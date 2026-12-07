@@ -16,6 +16,7 @@ export function aircraftFixture(overrides: {
     readonly altitude?: number;
     readonly velocity?: number;
     readonly heading?: number;
+    readonly verticalRateMps?: number | null;
 } = {}): AircraftRecord {
     const id = overrides.id ?? 'abc123';
     const lon = overrides.lon ?? -80.84;
@@ -40,5 +41,6 @@ export function aircraftFixture(overrides: {
         altitude,
         velocity,
         heading,
+        verticalRateMps: overrides.verticalRateMps ?? null,
     };
 }

@@ -1,3 +1,4 @@
+/** Paper basemap. Change this assignment when a dark map is ready. */
 export const MAP_STYLE =
     'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json';
 
@@ -36,8 +37,9 @@ export const METERS_PER_DEGREE_LAT = 111_320;
 export const MAX_FOLLOW_PITCH_DEG = 85;
 
 export const SELECTED_RING_LAYER_ID = 'selected-aircraft-ring';
+/** Same hue as `--hud-accent` in `index.css`. */
 export const SELECTED_RING_COLOR: [number, number, number, number] = [
-    250, 204, 21, 240,
+    12, 74, 110, 230,
 ];
 export const SELECTED_RING_RADIUS_METERS = 6500;
 export const SELECTED_RING_MIN_PX = 16;

@@ -31,6 +31,7 @@ export interface CanonicalAircraft {
     readonly altitudeMeters: number | null;
     readonly velocityMps: number | null;
     readonly headingDeg: number | null;
+    readonly verticalRateMps: number | null;
     readonly onGround: boolean;
 }
 

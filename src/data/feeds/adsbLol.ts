@@ -24,6 +24,7 @@ const AdsbAircraftSchema = z.object({
     alt_geom: z.number().nullish(),
     gs: z.number().nullish(),
     track: z.number().nullish(),
+    baro_rate: z.number().nullish(),
     seen_pos: z.number().nullish(),
 });
 
@@ -137,6 +138,7 @@ function toCanonical(row: z.infer<typeof AdsbAircraftSchema>): CanonicalAircraft
         altitudeMeters: altitude.meters,
         velocityMps: velocity,
         headingDeg: heading,
+        verticalRateMps: readClimbRate(row.baro_rate),
         onGround: false,
     };
 }
@@ -157,6 +159,14 @@ function normalizeHeading(track: number | null | undefined) {
     if (isDegrees(track)) return track;
     const wrapped = ((track % 360) + 360) % 360;
     return isDegrees(wrapped) ? wrapped : null;
+}
+
+/** readsb `baro_rate` is feet per minute. */
+function readClimbRate(feetPerMinute: number | null | undefined): number | null {
+    if (typeof feetPerMinute !== 'number' || !Number.isFinite(feetPerMinute)) return null;
+    const mps = feetPerMinute * 0.00508;
+    if (mps < -50 || mps > 50) return null;
+    return mps;
 }
 
 function toMillis(now: number | null | undefined, fetchedAtMs: number): number {

@@ -46,6 +46,7 @@ interface BuildAirspaceLayersParams {
     readonly selectedIndex?: number | undefined;
     readonly onClickAircraft?: ((index: number) => void) | undefined;
     readonly onHoverAircraft?: ((hovering: boolean) => void) | undefined;
+    readonly ringScale?: number;
 }
 
 interface FollowCenterParams {
@@ -149,6 +150,7 @@ export function readAircraftTelemetry(
         altitudeMeters: buffers.positions[posOffset + 2] ?? 0,
         velocityMps: buffers.kinematics[kinOffset] ?? 0,
         headingDeg: buffers.kinematics[kinOffset + 1] ?? 0,
+        verticalRateMps: null,
     };
 }
 
@@ -206,6 +208,7 @@ export function buildAirspaceLayers({
     selectedIndex,
     onClickAircraft,
     onHoverAircraft,
+    ringScale = 1,
 }: BuildAirspaceLayersParams) {
     const iconLayer = new IconLayer({
         id: AIRCRAFT_LAYER_ID,
@@ -221,7 +224,7 @@ export function buildAirspaceLayers({
         billboard: false,
         pickable: true,
         autoHighlight: true,
-        highlightColor: [29, 78, 216, 255],
+        highlightColor: [12, 74, 110, 255],
         onHover: (info: PickingInfo) => {
             onHoverAircraft?.(info.index >= 0);
         },
@@ -245,7 +248,7 @@ export function buildAirspaceLayers({
         id: SELECTED_RING_LAYER_ID,
         data: [selected],
         getPosition: (d) => [d.longitude, d.latitude, d.altitudeMeters],
-        getRadius: SELECTED_RING_RADIUS_METERS,
+        getRadius: SELECTED_RING_RADIUS_METERS * ringScale,
         radiusMinPixels: SELECTED_RING_MIN_PX,
         radiusMaxPixels: SELECTED_RING_MAX_PX,
         filled: false,

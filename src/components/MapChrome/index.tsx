@@ -4,7 +4,6 @@ import type { TrackAccumulator } from '../../data/tracks/accumulator';
 import type { FeedState } from '../../domain/types';
 import { useUiStore } from '../../store/uiStore';
 import { formatTimeline, type PlaybackClock } from './playbackClock';
-import { paperTheme, type ThemeTokens } from './themes';
 
 interface MapChromeProps {
     readonly clock: PlaybackClock;
@@ -17,7 +16,6 @@ export function MapChrome({ clock, accumulator }: MapChromeProps) {
     const feedState = useUiStore((state) => state.feedState);
     const setViewMode = useUiStore((state) => state.setViewMode);
     const setFeedMode = useUiStore((state) => state.setFeedMode);
-    const theme = paperTheme;
     const [playhead, setPlayhead] = useState(0);
     const [latestSec, setLatestSec] = useState(0);
 
@@ -40,72 +38,51 @@ export function MapChrome({ clock, accumulator }: MapChromeProps) {
     }, [accumulator, clock, viewMode]);
 
     return (
-        <section
+            <section
+                className="hud hud-cluster hud-panel bracket"
                 aria-label="Airspace controls"
                 onPointerDown={(event) => event.stopPropagation()}
-                style={{
-                    position: 'absolute',
-                    top: 16,
-                    left: 16,
-                    width: 320,
-                    maxWidth: 'calc(100vw - 32px)',
-                    padding: 14,
-                    borderRadius: 12,
-                    background: theme.ui.panel,
-                    border: `1px solid ${theme.ui.border}`,
-                    color: theme.ui.text,
-                    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-                    fontSize: 12,
-                    backdropFilter: 'blur(8px)',
-                    zIndex: 12,
-                }}
             >
-                <div style={{ fontSize: 11, letterSpacing: '0.14em', color: theme.ui.muted }}>
-                    AIRSPACE
-                </div>
-                <div role="group" aria-label="Data source" style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                <span className="bracket-tr" />
+                <span className="bracket-bl" />
+                <p className="hud-kicker">AIRSPACE</p>
+                <div className="hud-row" role="group" aria-label="Data source">
                     <Toggle
                         label="Demo"
                         ariaLabel="Demo data"
                         pressed={feedMode === 'demo'}
-                        theme={theme}
                         onClick={() => setFeedMode('demo')}
                     />
                     <Toggle
                         label="Live"
                         ariaLabel="Live data"
                         pressed={feedMode === 'live'}
-                        theme={theme}
                         onClick={() => setFeedMode('live')}
                     />
                 </div>
-                <div role="group" aria-label="Map view" style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                <div className="hud-row" role="group" aria-label="Map view">
                     <Toggle
                         label="Planes"
                         pressed={viewMode === 'live'}
-                        theme={theme}
                         onClick={() => setViewMode('live')}
                     />
                     <Toggle
                         label="Trails"
                         pressed={viewMode === 'trails'}
-                        theme={theme}
                         onClick={() => setViewMode('trails')}
                     />
                 </div>
-                <p role="status" style={{ margin: '12px 0 0', lineHeight: 1.4 }}>
+                <p className="hud-status" role="status">
                     {feedLabel(feedState)}
                 </p>
-                <p style={{ margin: '4px 0 0', color: theme.ui.muted, fontSize: 11 }}>
+                <p className="hud-status hud-muted">
                     {attribution(feedState)}
                     {feedState.kind === 'ready'
                         ? ` · ${formatClock(feedState.updatedAtMs)}`
                         : ''}
                 </p>
                 {feedState.kind === 'ready' && feedState.notice ? (
-                    <p style={{ margin: '8px 0 0', color: theme.ui.accent, lineHeight: 1.4 }}>
-                        {feedState.notice}
-                    </p>
+                    <p className="hud-status hud-accent">{feedState.notice}</p>
                 ) : null}
                 {viewMode === 'trails' ? (
                     <TrailScrubber
@@ -113,7 +90,6 @@ export function MapChrome({ clock, accumulator }: MapChromeProps) {
                         accumulator={accumulator}
                         playhead={playhead}
                         latestSec={latestSec}
-                        theme={theme}
                     />
                 ) : null}
             </section>
@@ -125,13 +101,11 @@ function TrailScrubber({
     accumulator,
     playhead,
     latestSec,
-    theme,
 }: {
     readonly clock: PlaybackClock;
     readonly accumulator: TrackAccumulator;
     readonly playhead: number;
     readonly latestSec: number;
-    readonly theme: ThemeTokens;
 }) {
     const [dragValue, setDragValue] = useState<number | null>(null);
     const [, bump] = useState(0);
@@ -141,7 +115,7 @@ function TrailScrubber({
 
     if (!timeline) {
         return (
-            <p style={{ margin: '12px 0 0', color: theme.ui.muted, lineHeight: 1.45 }}>
+            <p className="hud-status hud-muted">
                 Trails appear as aircraft move. This browser session keeps about 20
                 minutes of history.
             </p>
@@ -152,7 +126,7 @@ function TrailScrubber({
         <div style={{ marginTop: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                 <span>{formatTimeline(shown)}</span>
-                <span style={{ color: theme.ui.muted }}>{formatTimeline(latestSec)}</span>
+                <span className="hud-muted">{formatTimeline(latestSec)}</span>
             </div>
             <input
                 type="range"
@@ -169,14 +143,13 @@ function TrailScrubber({
                 }}
                 onPointerUp={() => setDragValue(null)}
                 onBlur={() => setDragValue(null)}
-                style={{ width: '100%', accentColor: theme.ui.accent, margin: '8px 0' }}
+                style={{ width: '100%', accentColor: 'var(--hud-accent)', margin: '8px 0' }}
             />
             <div style={{ display: 'flex', gap: 8 }}>
                 {followLive ? (
                     <Toggle
                         label="Pause"
                         pressed={false}
-                        theme={theme}
                         onClick={() => {
                             clock.hold(Date.now(), timeline.epochMs);
                             bump((value) => value + 1);
@@ -186,7 +159,6 @@ function TrailScrubber({
                     <Toggle
                         label={clock.isPlaying() ? 'Pause' : 'Play'}
                         pressed={clock.isPlaying()}
-                        theme={theme}
                         onClick={() => {
                             if (clock.isPlaying()) clock.hold(Date.now(), timeline.epochMs);
                             else clock.play(Date.now());
@@ -197,7 +169,6 @@ function TrailScrubber({
                 <Toggle
                     label="Live edge"
                     pressed={followLive}
-                    theme={theme}
                     onClick={() => {
                         clock.goLive();
                         bump((value) => value + 1);
@@ -205,11 +176,11 @@ function TrailScrubber({
                 />
             </div>
             {accumulator.getOrigin() === 'snapshot' ? (
-                <p style={{ margin: '8px 0 0', color: theme.ui.muted, lineHeight: 1.45 }}>
+                <p className="hud-status hud-muted">
                     History before the snapshot time is estimated from speed and heading.
                 </p>
             ) : (
-                <p style={{ margin: '8px 0 0', color: theme.ui.muted, lineHeight: 1.45 }}>
+                <p className="hud-status hud-muted">
                     Trails are recorded in this tab from live updates. A longer archive
                     needs a recorder later.
                 </p>
@@ -222,32 +193,20 @@ function Toggle({
     label,
     pressed,
     onClick,
-    theme,
     ariaLabel,
 }: {
     readonly label: string;
     readonly pressed: boolean;
     readonly onClick: () => void;
-    readonly theme: ThemeTokens;
     readonly ariaLabel?: string;
 }) {
     return (
         <button
             type="button"
+            className="hud-btn"
             aria-label={ariaLabel ?? label}
             aria-pressed={pressed}
             onClick={onClick}
-            style={{
-                flex: 1,
-                padding: '7px 8px',
-                borderRadius: 6,
-                border: `1px solid ${theme.ui.border}`,
-                background: pressed ? theme.ui.buttonActive : 'transparent',
-                color: theme.ui.text,
-                cursor: 'pointer',
-                fontFamily: 'inherit',
-                fontSize: 12,
-            }}
         >
             {label}
         </button>
